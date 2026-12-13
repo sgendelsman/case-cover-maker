@@ -296,14 +296,14 @@ async function buildCase() {
   scene.add(caseGroup);
   inner = new THREE.Group();
   caseGroup.add(inner);
-  dims = { P, S, t, H, L, R, c, yOff: -hd / 2, bend: Math.min(2.4, L * 0.3) };
+  dims = { P, S, t, H, L, R, c, yOff: -hd / 2, bend: 1.0 }; // paper bend radius: tight enough to stay outside the plastic's rounded corners
   sheets = [];
 
   // The insert is one sheet that bends round the spine: outside art faces out under the clear sleeve,
   // its reverse (the inside art) faces in and is seen through the tray's plastic. Blank inside = plain white paper.
   const outside = renderSide('outside', 150);
   const inside = renderSide('inside', 150);
-  inner.add(makeSheet(outside, 0.16, false), makeSheet(inside, 0.08, true));
+  inner.add(makeSheet(outside, 0.3, false), makeSheet(inside, 0.15, true));
 
   // Back half (holds the disc). Mirrored in z so its rim points into the case and its header stays on top.
   const back = makeTray(P, H, t, rimD, hd);
