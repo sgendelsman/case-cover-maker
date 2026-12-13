@@ -927,6 +927,12 @@ $('paper').value = localStorage.getItem('ccm-paper') || 'letter';
 window.addEventListener('resize', () => { layoutView(); draw(); });
 new ResizeObserver(() => { layoutView(); draw(); }).observe(stage);
 
+// Hooks for the 3D preview module.
+window.CCM = {
+  renderSide, regions, caseDef, status, getDoc: () => doc,
+  prepareImages: async () => { for (const l of [...doc.sides.outside, ...doc.sides.inside]) if (l.type === 'image') loadImage(l.imageId); await imagesReady(); },
+};
+
 fillCaseSelect();
 (async () => {
   try {

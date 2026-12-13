@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Case Cover Maker</title>
 <link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
 </head>
 <body>
 
@@ -24,6 +30,10 @@
   </div>
 
   <div class="tb-right">
+    <button class="btn" id="btn3d" title="See the cover on a case in 3D">
+      <svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>
+      3D Preview
+    </button>
     <button class="icon-btn" data-menu="moreMenu" title="Project" aria-label="Project">
       <svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.4" class="fill"/><circle cx="12" cy="12" r="1.4" class="fill"/><circle cx="18" cy="12" r="1.4" class="fill"/></svg>
     </button>
@@ -237,7 +247,33 @@
   </div>
 </div>
 
+<!-- 3D preview -->
+<div class="preview" id="preview3d">
+  <div class="pv-top">
+    <span class="pv-title">3D Preview</span>
+    <div class="pv-top-actions">
+      <button class="btn" id="pvReset">Reset View</button>
+      <button class="btn-primary" id="pvDone">Done</button>
+    </div>
+  </div>
+  <div id="pvCanvas"></div>
+  <div class="pv-loading">Loading 3D…</div>
+  <div class="pv-controls">
+    <label><span>Rotate</span><input type="range" id="pvRotate" min="-180" max="180" value="55"><output id="pvRotateVal"></output></label>
+    <span class="dock-sep"></span>
+    <label><span>Open</span><input type="range" id="pvOpen" min="0" max="180" value="100"><output id="pvOpenVal"></output></label>
+    <span class="dock-sep"></span>
+    <div class="segmented small" id="pvColor" aria-label="Case color">
+      <button data-color="blue">Blue</button>
+      <button data-color="clear">Clear</button>
+      <button data-color="black">Black</button>
+    </div>
+  </div>
+  <p class="pv-hint">Drag to orbit · scroll to zoom</p>
+</div>
+
 <div class="toast" id="status" role="status"></div>
 <script src="app.js"></script>
+<script type="module" src="preview3d.js"></script>
 </body>
 </html>

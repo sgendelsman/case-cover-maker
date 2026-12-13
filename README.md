@@ -21,7 +21,8 @@ Make printable cover art for Blu-ray, 4K and DVD cases in your browser. Everythi
 2. Add pictures: drop scans onto the cover, paste one from the clipboard, or use **Picture** in the toolbar at the bottom. A wide picture fills the whole wrap and a tall one fills the front; dropping onto the spine fills the spine. Use **Fill** in the side panel to move it to another area. Drag to move, drag a corner to resize, or drag the round handle to rotate.
 3. Add titles with **Text**, and a colored strip for the top of the front or spine with **Banner**. Upload your own logo as a picture if you want one.
 4. Switch to **Inside** for a reversible cover's inside art.
-5. **Export** saves a 300 DPI PNG, or prints straight to the printer at the real size with crop marks.
+5. **3D Preview** shows your cover on a case standing upright and half open, with a disc inside. Drag to look around, scroll to zoom, and use the sliders to turn the case and open or close it. It needs an internet connection the first time, to load the 3D library.
+6. **Export** saves a 300 DPI PNG, or prints straight to the printer at the real size with crop marks.
 
 When printing, choose landscape and 100% scale (or "Actual size"). A Blu-ray cover fits on Letter paper. A DVD cover is 273 mm wide, so on Letter it needs a printer that can print borderless; otherwise use Legal or Tabloid.
 
