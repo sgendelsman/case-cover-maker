@@ -829,26 +829,6 @@ $('btnPrintGo').onclick = async () => {
   if (!marks && $('cropMarks').checked) status('No room for crop marks on this paper, so they were left off.');
 };
 
-// ---------- Save / open ----------
-$('btnSave').onclick = () => {
-  gcImages();
-  const blob = new Blob([JSON.stringify(doc)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = fileBase().replace(/-(outside|inside)$/, '') + '.cover.json'; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-};
-$('fileProject').addEventListener('change', async e => {
-  const f = e.target.files[0]; e.target.value = '';
-  if (!f) return;
-  try {
-    const d = JSON.parse(await f.text());
-    if (!d.sides || !d.images) throw new Error('not a cover project');
-    pushUndo();
-    doc = Object.assign(newDoc(), d); imgCache.clear(); selectedId = null;
-    syncAll(); status('Opened ' + f.name);
-  } catch (err) { status('Could not open that file: ' + err.message); }
-});
-
 // Autosave to IndexedDB (localStorage is too small for full-size scans).
 const DB = {
   open() { return new Promise((res, rej) => { const r = indexedDB.open('case-cover-maker', 1);
@@ -860,7 +840,7 @@ let saveTimer = null;
 function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); }
 async function save() {
   try { await DB.set('doc', JSON.stringify(doc)); }
-  catch (e) { status('Autosave failed (' + e.message + '). Use Save project to keep your work.'); }
+  catch (e) { status('Autosave failed (' + e.message + '). Save the project from Projects to keep your work.'); }
 }
 
 // ---------- Misc ----------
@@ -901,7 +881,6 @@ document.addEventListener('pointerdown', e => {
 });
 // Picking an item in a plain menu closes it; settings popovers stay open while you adjust them.
 document.querySelectorAll('.popover .menu-item').forEach(m => m.addEventListener('click', () => setTimeout(closeMenus, 0)));
-$('fileProject').addEventListener('change', closeMenus);
 $('btnShortcuts').onclick = () => $('keysSheet').classList.add('open');
 document.querySelectorAll('.sheet-backdrop').forEach(sb => sb.addEventListener('click', e => {
   if (e.target === sb || e.target.hasAttribute('data-close')) sb.classList.remove('open');
