@@ -201,7 +201,7 @@ function layoutView() {
   canvas.width = Math.round(rect.width * dpr); canvas.height = Math.round(rect.height * dpr);
   const R = regions();
   // Leave room at the bottom for the floating toolbar.
-  const padX = 48, padTop = 40, padBottom = 104;
+  const padX = 64, padTop = 56, padBottom = 128;
   const s = Math.min((rect.width - 2 * padX) / R.all.w, (rect.height - padTop - padBottom) / R.all.h);
   view.s = Math.max(s, 0.5);
   view.ox = (rect.width - R.all.w * view.s) / 2 - R.all.x * view.s;
@@ -314,6 +314,8 @@ function draw() {
     ctx.restore();
   }
 
+  if ($('showRulers').checked) drawRulers();
+
   // Snap lines
   if (snapLines.length) {
     ctx.strokeStyle = '#ff00d4'; ctx.lineWidth = 1; ctx.setLineDash([]);
@@ -340,6 +342,87 @@ function draw() {
     ctx.beginPath(); ctx.arc(0, -h / 2 - 28, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.restore();
   }
+  ctx.restore();
+}
+
+// ---------- Rulers ----------
+// Rulers sit just outside the cover on all four sides. 0,0 is the top-left corner of the cover
+// (the trim corner, so bleed reads as negative numbers).
+function drawRulers() {
+  const s = view.s, R = regions(), c = caseDef();
+  const T = 22, gap = 6;
+  const x0 = R.all.x * s, x1 = (R.all.x + R.all.w) * s, y0 = R.all.y * s, y1 = (R.all.y + R.all.h) * s;
+  const labelStep = s * 10 >= 24 ? 1 : s * 10 >= 12 ? 2 : 5; // label every N cm, so numbers never collide
+  const sel = selected();
+  const selB = sel && !sel.hidden ? (() => { const b = boundsOf(sel); return { x0: sel.x - b.hw, x1: sel.x + b.hw, y0: sel.y - b.hh, y1: sel.y + b.hh }; })() : null;
+
+  const band = (x, y, w, h) => {
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,.08)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 1;
+    ctx.fillStyle = 'rgba(255,255,255,.94)';
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 6); ctx.fill();
+    ctx.restore();
+  };
+  // axis: which coordinate the ruler measures. edge: the cover edge it sits beside. dir: -1 above/left of the cover, +1 below/right.
+  const ruler = (axis, edge, dir) => {
+    const from = axis === 'x' ? R.all.x : R.all.y, to = from + (axis === 'x' ? R.all.w : R.all.h);
+    const bandRect = axis === 'x'
+      ? [x0, dir < 0 ? edge - gap - T : edge + gap, x1 - x0, T]
+      : [dir < 0 ? edge - gap - T : edge + gap, y0, T, y1 - y0];
+    band(...bandRect);
+    const inner = dir < 0 ? edge - gap : edge + gap; // ruler side facing the cover
+    ctx.save();
+    ctx.beginPath(); ctx.rect(...bandRect); ctx.clip();
+    // Selection extent
+    if (selB) {
+      const a = (axis === 'x' ? selB.x0 : selB.y0) * s, b = (axis === 'x' ? selB.x1 : selB.y1) * s;
+      ctx.fillStyle = 'rgba(0,113,227,.14)';
+      if (axis === 'x') ctx.fillRect(a, bandRect[1], b - a, T); else ctx.fillRect(bandRect[0], a, T, b - a);
+    }
+    ctx.strokeStyle = 'rgba(60,60,67,.55)'; ctx.lineWidth = 1;
+    ctx.fillStyle = 'rgba(60,60,67,.85)';
+    ctx.font = '500 9px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.beginPath();
+    for (let mm = Math.ceil(from); mm <= Math.floor(to); mm++) {
+      const m10 = ((mm % 10) + 10) % 10;
+      const isCm = m10 === 0, isHalf = m10 === 5;
+      if (!isCm && !isHalf && s < 3) continue;   // mm ticks only when they're at least 3 px apart
+      if (isHalf && s * 5 < 4) continue;
+      const len = isCm ? 10 : isHalf ? 6.5 : 3.5;
+      const p = Math.round(mm * s) + 0.5;
+      if (axis === 'x') { ctx.moveTo(p, inner); ctx.lineTo(p, inner + (dir < 0 ? -len : len)); }
+      else { ctx.moveTo(inner, p); ctx.lineTo(inner + (dir < 0 ? -len : len), p); }
+    }
+    ctx.stroke();
+    // Labels in cm
+    ctx.textBaseline = 'middle';
+    for (let cm = Math.ceil(from / 10); cm * 10 <= to; cm++) {
+      if (cm % labelStep) continue;
+      const p = cm * 10 * s, t = String(cm);
+      const outer = dir < 0 ? inner - T : inner + T;
+      const mid = (inner + outer) / 2 + (dir < 0 ? -3 : 3);
+      if (axis === 'x') { ctx.textAlign = 'left'; ctx.fillText(t, p + 2.5, mid); }
+      else { ctx.save(); ctx.translate(mid, p + 2.5); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'right'; ctx.fillText(t, 0, 0); ctx.restore(); }
+    }
+    // Fold marks on the horizontal rulers
+    if (axis === 'x') {
+      ctx.fillStyle = '#00a3d9';
+      for (const fx of [R.panel, R.panel + c.spine]) {
+        const p = fx * s;
+        ctx.beginPath(); ctx.moveTo(p - 4, inner); ctx.lineTo(p + 4, inner); ctx.lineTo(p, inner + (dir < 0 ? -5 : 5)); ctx.closePath(); ctx.fill();
+      }
+    }
+    ctx.restore();
+  };
+  ruler('x', y0, -1); ruler('x', y1, 1);
+  ruler('y', x0, -1); ruler('y', x1, 1);
+
+  // Unit badge in the top-left corner where the rulers meet
+  ctx.save();
+  const bx = x0 - gap - T, by = y0 - gap - T;
+  band(bx, by, T, T);
+  ctx.fillStyle = 'rgba(60,60,67,.7)'; ctx.font = '600 9px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('cm', bx + T / 2, by + T / 2);
   ctx.restore();
 }
 
@@ -642,6 +725,8 @@ $('bgColor').addEventListener('focus', () => pushUndo());
 $('bgColor').addEventListener('input', e => { doc.bg = e.target.value; draw(); saveSoon(); });
 $('guideOpacity').addEventListener('input', draw);
 $('showLabels').addEventListener('change', draw);
+$('showRulers').addEventListener('change', () => { localStorage.setItem('ccm-rulers', $('showRulers').checked ? '1' : '0'); draw(); });
+$('showRulers').checked = localStorage.getItem('ccm-rulers') !== '0';
 $('addPicture').addEventListener('change', e => { addImageFiles(e.target.files, null); e.target.value = ''; });
 $('addTextFront').onclick = () => addText('front');
 $('addTextSpine').onclick = () => addText('spine');

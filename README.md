@@ -17,6 +17,7 @@ Make printable cover art for Blu-ray, 4K and DVD cases in your browser. Everythi
 ## How to make a cover
 
 1. Pick the case type at the top left. The sliders button next to it holds bleed, background color and guide settings. Turn on bleed if you trim with a paper cutter and want no white slivers at the edges.
+   Rulers around the cover show centimetres and millimetres, counting from 0,0 at the cover's top-left corner. With bleed on, the bleed reads as negative numbers. The rulers can be turned off in the same settings.
 2. Add pictures: drop scans onto the cover, paste one from the clipboard, or use **Picture** in the toolbar at the bottom. A wide picture fills the whole wrap and a tall one fills the front; dropping onto the spine fills the spine. Use **Fill** in the side panel to move it to another area. Drag to move, drag a corner to resize, or drag the round handle to rotate.
 3. Add titles with **Text**, and a colored strip for the top of the front or spine with **Banner**. Upload your own logo as a picture if you want one.
 4. Switch to **Inside** for a reversible cover's inside art.
