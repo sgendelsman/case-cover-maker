@@ -26,7 +26,7 @@ Make printable cover art for Blu-ray, 4K and DVD cases in your browser. Everythi
 
 ## Saving projects to GitHub
 
-**Projects** (top left) saves covers to the private repo `sgendelsman/case-cover-projects`, one file per project in `projects/`, so you can open them on any computer. The first time, paste a GitHub fine-grained token with **Contents: Read and write** on that repo. If the History timeline on this site already has a token saved in the browser, and that token also has access to this repo, the page offers to reuse it. The token stays in the browser and is never saved inside a project.
+**Projects** (top left) saves covers to the private repo `sgendelsman/case-cover-projects`, one file per project in `projects/`, so you can open them on any computer. The first time, paste a GitHub fine-grained token with **Contents: Read and write** on that repo. The token stays in the browser and is never saved inside a project.
 
 From the Projects window you can save (or type a new name to save a copy), open a saved project, start a new one, or delete one; deleting asks "Are you sure?" first. Ctrl+S (⌘S on a Mac) saves the open project. An orange dot next to Projects means the open project has changes that aren't saved to GitHub yet.
 

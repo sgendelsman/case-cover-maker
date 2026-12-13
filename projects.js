@@ -5,7 +5,6 @@
  * Loaded after app.js and uses its globals (doc, newDoc, syncAll, status, ...).
  */
 const GH_OWNER = 'sgendelsman', GH_REPO = 'case-cover-projects', GH_KEY = 'ccm-github', GH_DIR = 'projects';
-const TIMELINE_KEY = 'ht-github'; // the History timeline on the same site keeps its token here
 const CUR_KEY = 'ccm-current';     // { name, sha, snap } for the project open in the editor
 
 let gh = null;
@@ -185,19 +184,13 @@ function conflict(name) {
 const fmtSize = n => n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
 const cleanName = s => s.replace(/[\\/:*?"<>|#%]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 80);
 
-function timelineToken() {
-  try { const t = JSON.parse(localStorage.getItem(TIMELINE_KEY) || 'null'); return t && t.token || null; } catch { return null; }
-}
-
 function render() {
   const body = $p('projBody');
   if (!body) return;
   if (!ghOk()) {
-    const reuse = timelineToken();
     body.innerHTML = `
       <div class="sheet-head"><h3>Projects</h3><button class="icon-btn small" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <p class="lead">Save your covers to GitHub to open them on any computer. Paste your GitHub token to connect this browser. You only do this once per browser.</p>
-      ${reuse ? `<button class="btn-primary wide" id="ghReuse">Use the token saved by the History timeline</button><p class="or">or paste one</p>` : ''}
       <form id="ghForm" method="post" action="#" novalidate>
         <input type="text" name="username" autocomplete="username" value="${GH_OWNER}" readonly tabindex="-1" aria-hidden="true" class="sr-only">
         <label class="field">Token<input type="password" id="ghToken" name="password" autocomplete="current-password" placeholder="github_pat_…"></label>
@@ -207,7 +200,6 @@ function render() {
       </form>`;
     const form = $p('ghForm');
     form.onsubmit = e => { e.preventDefault(); connect($p('ghToken').value.trim()); };
-    if (reuse) $p('ghReuse').onclick = () => connect(reuse);
     return;
   }
 
