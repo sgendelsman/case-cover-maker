@@ -237,10 +237,12 @@ function drawLayer(c, l, k) { // k = px per mm in c's current transform
     c.translate(0, pad / 2);
     if (vertical) c.rotate(Math.PI / 2);
     const boxW = vertical ? bh : bw, boxH = vertical ? bw : bh;
-    let fs = boxH * 0.62;
-    c.font = `italic bold ${fs}px Arial, Helvetica, sans-serif`;
+    // Banner labels use the Blu-ray style font unless the layer is set to the classic Arial look.
+    const bannerFont = px => l.font === 'classic' ? `italic bold ${px}px Arial, Helvetica, sans-serif` : `${px}px "Blue Rays", Arial, sans-serif`;
+    let fs = boxH * (l.font === 'classic' ? 0.62 : 0.72);
+    c.font = bannerFont(fs);
     const tw = c.measureText(l.text).width;
-    if (tw > boxW * 0.86) { fs *= boxW * 0.86 / tw; c.font = `italic bold ${fs}px Arial, Helvetica, sans-serif`; }
+    if (tw > boxW * 0.86) { fs *= boxW * 0.86 / tw; c.font = bannerFont(fs); }
     c.fillStyle = l.color; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText(l.text, 0, 0);
   }
@@ -625,7 +627,7 @@ function syncProps() {
     $('pBold').classList.toggle('active', !!l.bold); $('pItalic').classList.toggle('active', !!l.italic); $('pShadow').classList.toggle('active', !!l.shadow);
     document.querySelectorAll('#pAlign button').forEach(b => b.classList.toggle('active', b.dataset.align === l.align));
   }
-  if (l.type === 'banner') { set('bText', l.text); set('bFill', l.fill); set('bColor', l.color); }
+  if (l.type === 'banner') { set('bText', l.text); set('bFill', l.fill); set('bColor', l.color); set('bFont', l.font || ''); }
 }
 
 function bindProp(id, apply, evt = 'input') {
@@ -657,6 +659,7 @@ $('btnDeselect').onclick = () => { selectedId = null; syncAll(); };
 bindProp('bText', (l, el) => { l.text = el.value; });
 bindProp('bFill', (l, el) => { l.fill = el.value; });
 bindProp('bColor', (l, el) => { l.color = el.value; });
+bindProp('bFont', (l, el) => { l.font = el.value || undefined; }, 'change');
 
 document.querySelectorAll('[data-fitsel]').forEach(b => b.onclick = () => {
   const l = selected(); if (!l) return; pushUndo(); fitLayer(l, b.dataset.fitsel); syncAll();
@@ -759,7 +762,14 @@ function fileBase() {
   const name = (t ? t.text.split('\n')[0] : 'cover').trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-').toLowerCase() || 'cover';
   return `${name}-${caseDef().id}-${side}`;
 }
+// The Blu-ray style font ships with the site; wait for it before anything is drawn for keeps.
+const fontsReady = () => document.fonts.load('40px "Blue Rays"').catch(() => {});
+fontsReady().then(() => {
+  for (const s of ['outside', 'inside']) for (const l of doc.sides[s]) if (l.type === 'text') measureText(l);
+  draw();
+});
 $('btnPng').onclick = async () => {
+  await fontsReady();
   for (const l of [...doc.sides.outside, ...doc.sides.inside]) if (l.type === 'image') loadImage(l.imageId);
   await imagesReady();
   const cv = renderSide(side);
@@ -793,6 +803,7 @@ function describePrint() {
 $('btnPrint').onclick = () => { closeMenus(); describePrint(); $('printSheet').classList.add('open'); };
 $('btnPrintCancel').onclick = () => $('printSheet').classList.remove('open');
 $('btnPrintGo').onclick = async () => {
+  await fontsReady();
   $('printSheet').classList.remove('open');
   for (const l of doc.sides[side]) if (l.type === 'image') loadImage(l.imageId);
   await imagesReady();
@@ -909,7 +920,7 @@ new ResizeObserver(() => { layoutView(); draw(); }).observe(stage);
 // Hooks for the 3D preview module.
 window.CCM = {
   renderSide, regions, caseDef, status, getDoc: () => doc,
-  prepareImages: async () => { for (const l of [...doc.sides.outside, ...doc.sides.inside]) if (l.type === 'image') loadImage(l.imageId); await imagesReady(); },
+  prepareImages: async () => { await fontsReady(); for (const l of [...doc.sides.outside, ...doc.sides.inside]) if (l.type === 'image') loadImage(l.imageId); await imagesReady(); },
 };
 
 fillCaseSelect();

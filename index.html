@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Case Cover Maker</title>
-<link rel="stylesheet" href="style.css?v=2026-12-13b">
+<link rel="stylesheet" href="style.css?v=2026-12-13c">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -135,6 +135,7 @@
       <div class="two">
         <select id="pFont" aria-label="Font">
           <option value="Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif">Impact</option>
+          <option value="'Blue Rays', Arial, sans-serif">Blu-ray style</option>
           <option value="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif">System</option>
           <option value="Arial, Helvetica, sans-serif">Arial</option>
           <option value="'Arial Black', Gadget, sans-serif">Arial Black</option>
@@ -163,6 +164,9 @@
 
     <div class="group" id="propsBanner">
       <input type="text" id="bText" placeholder="Label">
+      <label class="row"><span>Font</span>
+        <select id="bFont" class="inline"><option value="">Blu-ray style</option><option value="classic">Arial italic</option></select>
+      </label>
       <p class="label">Style</p>
       <div class="swatches" id="bannerStyles">
         <button data-style="bluray" style="--sw:#0a5bd6" title="Blue"></button>
@@ -288,8 +292,8 @@
 </div>
 
 <div class="toast" id="status" role="status"></div>
-<script src="app.js?v=2026-12-13b"></script>
-<script src="projects.js?v=2026-12-13b"></script>
-<script type="module" src="preview3d.js?v=2026-12-13b"></script>
+<script src="app.js?v=2026-12-13c"></script>
+<script src="projects.js?v=2026-12-13c"></script>
+<script type="module" src="preview3d.js?v=2026-12-13c"></script>
 </body>
 </html>
