@@ -3,7 +3,8 @@
 
 let THREE, OrbitControls, RoomEnvironment, RoundedBoxGeometry;
 let caseStyle = null; // null = pick from the case type
-let renderer, scene, camera, controls, caseGroup, inner, frontHinge, dims = null, raf = null;
+let renderer, scene, camera, controls, caseGroup, inner, spineHinge, frontHinge, dims = null, raf = null;
+let sheets = []; // the printed insert: outside art and its reverse, each one bending mesh
 const disposables = [];
 const el = id => document.getElementById(id);
 
@@ -76,14 +77,120 @@ function clearCase() {
   for (const d of disposables.splice(0)) d.dispose?.();
 }
 
-// A texture showing one rectangle (in mm) of a rendered cover sheet.
-function cropTexture(sheet, R, rect) {
-  const tex = track(new THREE.CanvasTexture(sheet));
+function sheetTexture(canvas) {
+  const tex = track(new THREE.CanvasTexture(canvas));
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  tex.repeat.set(rect.w / R.all.w, rect.h / R.all.h);
-  tex.offset.set((rect.x - R.all.x) / R.all.w, 1 - (rect.y - R.all.y + rect.h) / R.all.h);
   return tex;
+}
+
+// Where the case's moving parts are for an opening angle o (radians), seen from above (x, z).
+// The spine is its own piece, hinged to both halves: it turns o/2 about its back hinge A,
+// and the front turns another o/2 about hinge B at the spine's other end. Fully open, all three lie flat.
+function caseFrame(o) {
+  const { S, t, L } = dims;
+  const A = { x: -t / 2, z: -S / 2 - t / 2 };
+  const a = -o / 2, b = -o;
+  const rot = (ang, v) => ({ x: v.x * Math.cos(ang) + v.z * Math.sin(ang), z: -v.x * Math.sin(ang) + v.z * Math.cos(ang) });
+  const Bl = rot(a, { x: 0, z: L - t });
+  const B = { x: A.x + Bl.x, z: A.z + Bl.z };
+  return { A, B, a, b, rot };
+}
+
+// The insert as seen from above: a line along the back, along the spine, and along the front,
+// with soft bends between them. off = how far outside the plastic the paper sits.
+// Returns sampled points and the running length along them.
+function sheetPath(off, o) {
+  const { P, S, t } = dims;
+  const r = dims.bend;
+  const { A, B, a, b, rot } = caseFrame(o);
+  // Each face as a point and a direction, all on the outside of the case.
+  const backP = { x: 0, z: -S / 2 - t - off }, backD = { x: -1, z: 0 };
+  const sp = rot(a, { x: -t / 2 - off, z: 0 }), spineP = { x: A.x + sp.x, z: A.z + sp.z }, spineD = rot(a, { x: 0, z: 1 });
+  const fp = rot(b, { x: 0, z: t / 2 + off }), frontP = { x: B.x + fp.x, z: B.z + fp.z }, frontD = rot(b, { x: 1, z: 0 });
+  const meet = (p1, d1, p2, d2, fallback) => {
+    const den = d1.x * d2.z - d1.z * d2.x;
+    if (Math.abs(den) < 1e-4) return fallback;            // faces in line: no corner
+    const s1 = ((p2.x - p1.x) * d2.z - (p2.z - p1.z) * d2.x) / den;
+    return { x: p1.x + d1.x * s1, z: p1.z + d1.z * s1 };
+  };
+  const spineStart = { x: spineP.x + spineD.x * (-t / 2), z: spineP.z + spineD.z * (-t / 2) };
+  const spineEnd = { x: spineP.x + spineD.x * (dims.L - t / 2), z: spineP.z + spineD.z * (dims.L - t / 2) };
+  const corners = [
+    { x: P + 30, z: backP.z },
+    meet(backP, backD, spineP, spineD, spineStart),
+    meet(spineP, spineD, frontP, frontD, spineEnd),
+    { x: frontP.x + frontD.x * (P + 30), z: frontP.z + frontD.z * (P + 30) },
+  ];
+  const pts = [corners[0]];
+  let spineFrom = 0, spineTo = 0;
+  for (let i = 1; i < corners.length - 1; i++) {
+    const p0 = corners[i - 1], p1 = corners[i], p2 = corners[i + 1];
+    const l1 = Math.hypot(p1.x - p0.x, p1.z - p0.z) || 1e-6, l2 = Math.hypot(p2.x - p1.x, p2.z - p1.z) || 1e-6;
+    const rr = Math.min(r, l1 * 0.45, l2 * 0.45);
+    const A1 = { x: p1.x - (p1.x - p0.x) / l1 * rr, z: p1.z - (p1.z - p0.z) / l1 * rr };
+    const B1 = { x: p1.x + (p2.x - p1.x) / l2 * rr, z: p1.z + (p2.z - p1.z) / l2 * rr };
+    if (i === 2) spineTo = pts.length;
+    for (let k = 0; k <= 24; k++) { // quadratic bend from A1 to B1, pulled toward the corner
+      const q = k / 24, m = 1 - q;
+      pts.push({ x: m * m * A1.x + 2 * m * q * p1.x + q * q * B1.x, z: m * m * A1.z + 2 * m * q * p1.z + q * q * B1.z });
+    }
+    if (i === 1) spineFrom = pts.length - 1;
+  }
+  pts.push(corners[3]);
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z));
+  const mid = (cum[spineFrom] + cum[spineTo]) / 2; // middle of the spine's flat part
+  return { pts, cum, mid };
+}
+function pointAlong(path, L) {
+  const { pts, cum } = path;
+  let lo = 0, hi = cum.length - 1;
+  L = Math.max(0, Math.min(L, cum[hi]));
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= L) lo = m; else hi = m; }
+  const k = (L - cum[lo]) / ((cum[hi] - cum[lo]) || 1);
+  return { x: pts[lo].x + (pts[hi].x - pts[lo].x) * k, z: pts[lo].z + (pts[hi].z - pts[lo].z) * k };
+}
+
+// One printed sheet as a mesh: a strip of columns across its width, top and bottom rows.
+// reverse = true for the inside art, which is the back of the same paper (so left and right swap).
+function makeSheet(canvas, off, reverse) {
+  const { R, c } = dims;
+  const n = Math.ceil(c.w / 0.5), us = [];
+  const pos = new Float32Array((n + 1) * 2 * 3), uv = new Float32Array((n + 1) * 2 * 2), idx = [];
+  for (let j = 0; j <= n; j++) {
+    const u = c.w * j / n; us.push(u);
+    const cu = reverse ? c.w - u : u;              // where this column is on the designed artwork
+    const U = (cu - R.all.x) / R.all.w;
+    uv.set([U, 1 - (0 - R.all.y) / R.all.h, U, 1 - (c.h - R.all.y) / R.all.h], j * 4);
+    if (j < n) { const a = j * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  }
+  const geo = track(new THREE.BufferGeometry());
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  const mat = printMaterial(sheetTexture(canvas));
+  mat.side = THREE.DoubleSide;
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.receiveShadow = true;
+  sheets.push({ mesh, off, us });
+  return mesh;
+}
+function updateSheets(o) {
+  const { R, c } = dims;
+  const u0 = R.panel + c.spine / 2; // the sheet's spine centre sits on the case's spine centre
+  for (const sh of sheets) {
+    const path = sheetPath(sh.off, o);
+    const pos = sh.mesh.geometry.attributes.position;
+    sh.us.forEach((u, j) => {
+      const p = pointAlong(path, path.mid + (u - u0));
+      pos.setXYZ(j * 2, p.x, dims.yOff + c.h / 2, p.z);
+      pos.setXYZ(j * 2 + 1, p.x, dims.yOff - c.h / 2, p.z);
+    });
+    pos.needsUpdate = true;
+    sh.mesh.geometry.computeVertexNormals();
+    sh.mesh.geometry.computeBoundingSphere();
+  }
 }
 
 function printMaterial(tex) {
@@ -123,38 +230,50 @@ function applyCaseStyle(name) {
   plastic.needsUpdate = true;
 }
 
-// Rounded rectangle path, (x, y) = bottom-left corner.
-function rrect(path, x, y, w, h, r) {
-  path.moveTo(x + r, y);
-  path.lineTo(x + w - r, y); path.absarc(x + w - r, y + r, r, -Math.PI / 2, 0);
-  path.lineTo(x + w, y + h - r); path.absarc(x + w - r, y + h - r, r, 0, Math.PI / 2);
-  path.lineTo(x + r, y + h); path.absarc(x + r, y + h - r, r, Math.PI / 2, Math.PI);
-  path.lineTo(x, y + r); path.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5);
+// Rounded rectangle path, (x, y) = bottom-left corner. rl = radius of the two left corners, rr = the right ones.
+function rrect(path, x, y, w, h, rl, rr = rl) {
+  path.moveTo(x + rl, y);
+  path.lineTo(x + w - rr, y); path.absarc(x + w - rr, y + rr, rr, -Math.PI / 2, 0);
+  path.lineTo(x + w, y + h - rr); path.absarc(x + w - rr, y + h - rr, rr, 0, Math.PI / 2);
+  path.lineTo(x + rl, y + h); path.absarc(x + rl, y + h - rl, rl, Math.PI / 2, Math.PI);
+  path.lineTo(x, y + rl); path.absarc(x + rl, y + rl, rl, Math.PI, Math.PI * 1.5);
   return path;
 }
 
 // One half of the case: a flat plate with a raised rim, all edges rounded.
 // Local coords: the plate's outer face is at z = 0, the plate fills z in [-t, 0], and the rim rises to z = -t - rimD.
-function makeTray(P, H, t, rimD) {
+// It runs from x = 0 (next to the spine) to x = P. Corners by the spine are tight; the far corners get the case's big radius.
+// hd > 0 adds a Blu-ray header: a ridge across the inside where the insert's pocket ends.
+function makeTray(P, H, t, rimD, hd) {
   const g = new THREE.Group();
-  const bev = 0.7, r = 5, wall = 1.3;
+  const bev = 0.7, rS = 1.4, r = 5, wall = 1.3, x0 = bev, w = P - 2 * bev;
   const ext = (shape, depth) => track(new THREE.ExtrudeGeometry(shape, {
     depth: Math.max(depth - 2 * bev, 0.05), bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 5, curveSegments: 16,
   }));
-  const plateShape = rrect(new THREE.Shape(), bev, -H / 2 + bev, P - 2 * bev, H - 2 * bev, r);
-  const plateGeo = ext(plateShape, t); plateGeo.translate(0, 0, -t + bev);
+  const plateGeo = ext(rrect(new THREE.Shape(), x0, -H / 2 + bev, w, H - 2 * bev, rS, r), t);
+  plateGeo.translate(0, 0, -t + bev);
   const plate = new THREE.Mesh(plateGeo, plastic);
+  plate.castShadow = true; plate.receiveShadow = true;
+  g.add(plate);
   if (rimD > 0.8) {
-    const rimShape = rrect(new THREE.Shape(), bev, -H / 2 + bev, P - 2 * bev, H - 2 * bev, r);
-    rimShape.holes.push(rrect(new THREE.Path(), bev + wall, -H / 2 + bev + wall, P - 2 * bev - 2 * wall, H - 2 * bev - 2 * wall, r - wall));
+    const rimShape = rrect(new THREE.Shape(), x0, -H / 2 + bev, w, H - 2 * bev, rS, r);
+    rimShape.holes.push(rrect(new THREE.Path(), x0 + wall, -H / 2 + bev + wall, w - 2 * wall, H - 2 * bev - 2 * wall, 0.4, r - wall));
     const rimGeo = ext(rimShape, rimD); rimGeo.translate(0, 0, -t - rimD + bev);
     const rim = new THREE.Mesh(rimGeo, plastic);
     rim.castShadow = true;
     g.add(rim);
   }
-  plate.castShadow = true; plate.receiveShadow = true;
-  g.add(plate);
+  if (hd > 0) {
+    const ridge = new THREE.Mesh(track(new RoundedBoxGeometry(P - 6, 1.4, 1.2, 2, 0.5)), plastic);
+    ridge.position.set(P / 2, H / 2 - hd, -t - 0.6);
+    g.add(ridge);
+  }
   return g;
+}
+
+// Stadium (pill) outline: a rectangle whose short ends are full half-circles.
+function stadium(path, x, y, w, h) {
+  return rrect(path, x, y, w, h, Math.min(w, h) / 2 - 0.01);
 }
 
 async function buildCase() {
@@ -163,8 +282,10 @@ async function buildCase() {
   const c = caseDef(), R = regions();
   const isBluray = c.id.startsWith('br');
 
-  // The case is a little bigger than the printed insert. t = plastic thickness, S = gap inside a closed case.
-  const P = R.panel + 4, H = c.h + 6, t = 1.6, S = Math.max(c.spine - 2 * t, 1.6);
+  // t = plastic thickness, S = gap inside a closed case, L = the spine piece's width.
+  // A Blu-ray case is taller than its insert: a solid header strip (hd) runs across the top.
+  const t = 1.6, S = Math.max(c.spine - 2 * t, 1.6), L = S + 2 * t;
+  const hd = isBluray ? 17 : 0, P = R.panel + 4, H = c.h + 6 + hd;
   const rimD = S / 2 - 0.15;
   plastic = track(new THREE.MeshPhysicalMaterial({ ior: 1.49, thickness: t, clearcoat: 0.7, clearcoatRoughness: 0.12, specularIntensity: 1 }));
   applyCaseStyle(caseStyle || (isBluray ? 'blue' : 'black'));
@@ -175,60 +296,57 @@ async function buildCase() {
   scene.add(caseGroup);
   inner = new THREE.Group();
   caseGroup.add(inner);
-  dims = { P, S, t, H };
+  dims = { P, S, t, H, L, R, c, yOff: -hd / 2, bend: Math.min(2.4, L * 0.3) };
+  sheets = [];
 
-  const plane = (w, h, mat) => { const m = new THREE.Mesh(track(new THREE.PlaneGeometry(w, h)), mat); m.receiveShadow = true; return m; };
-
-  // The insert is one sheet: outside art faces out under the clear sleeve, its reverse (the inside art)
-  // faces in and is seen through the tray's plastic. Blank inside = plain white paper, as in real life.
+  // The insert is one sheet that bends round the spine: outside art faces out under the clear sleeve,
+  // its reverse (the inside art) faces in and is seen through the tray's plastic. Blank inside = plain white paper.
   const outside = renderSide('outside', 150);
   const inside = renderSide('inside', 150);
-  const trimY = { y: 0, h: c.h };
-  const reg = {
-    back:  { x: 0, w: R.panel, ...trimY },
-    spine: { x: R.panel, w: c.spine, ...trimY },
-    front: { x: R.panel + c.spine, w: R.panel, ...trimY },
-  };
-  const out = 0.16, rev = 0.08; // how far outside the plate the art and its reverse sit
+  inner.add(makeSheet(outside, 0.16, false), makeSheet(inside, 0.08, true));
 
-  // Spine: a rounded bar joining the two halves.
-  const spineDepth = S + 2 * t;
-  const spine = new THREE.Mesh(track(new RoundedBoxGeometry(t + 0.8, H, spineDepth, 4, 0.9)), plastic);
-  spine.position.set(-t / 2 - 0.4, 0, 0);
-  spine.castShadow = true;
-  inner.add(spine);
-  const spinePrint = plane(c.spine, c.h, printMaterial(cropTexture(outside, R, reg.spine)));
-  spinePrint.rotation.y = -Math.PI / 2;
-  spinePrint.position.set(-t - 0.8 - out, 0, 0);
-  spinePrint.scale.x = spineDepth / c.spine; // the printed spine wraps the case's real thickness
-  inner.add(spinePrint);
-
-  // Back half (holds the disc). Flip the tray about X so its rim points into the case.
-  const back = makeTray(P, H, t, rimD);
-  back.rotation.x = Math.PI;
+  // Back half (holds the disc). Mirrored in z so its rim points into the case and its header stays on top.
+  const back = makeTray(P, H, t, rimD, hd);
+  back.scale.z = -1;
   back.position.set(0, 0, -S / 2 - t);
   inner.add(back);
-  const backPrint = plane(R.panel, c.h, printMaterial(cropTexture(outside, R, reg.back)));
-  backPrint.rotation.y = Math.PI;
-  backPrint.position.set(P / 2, 0, -S / 2 - t - out);
-  inner.add(backPrint);
-  const inRight = plane(R.panel, c.h, printMaterial(cropTexture(inside, R, reg.front)));
-  inRight.position.set(P / 2, 0, -S / 2 - t - rev);
-  inner.add(inRight);
 
-  // Disc hub: a ring of rounded teeth like a real press-fit hub.
+  // Spine: its own pill-shaped piece, hinged to the back at A. Local frame: runs along +z, outer face at x = -t/2.
+  const { A } = caseFrame(0);
+  spineHinge = new THREE.Group();
+  spineHinge.position.set(A.x, 0, A.z);
+  inner.add(spineHinge);
+  const bev = 0.6;
+  const spineGeo = track(new THREE.ExtrudeGeometry(stadium(new THREE.Shape(), -t / 2 + bev, -H / 2 + 1 + bev, L - 2 * bev, H - 2 - 2 * bev), {
+    depth: t - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 5, curveSegments: 24,
+  }));
+  spineGeo.rotateY(-Math.PI / 2);          // shape's x -> local z, extrusion -> local -x
+  spineGeo.translate(t / 2 - bev, 0, 0);   // centre the thickness on the hinge line
+  const spine = new THREE.Mesh(spineGeo, plastic);
+  spine.castShadow = true;
+  spineHinge.add(spine);
+
+  // Disc hub: a ring of rounded teeth like a real press-fit hub, centred on the insert area.
+  const discY = dims.yOff;
   const hub = new THREE.Group();
   const base = new THREE.Mesh(track(new THREE.CylinderGeometry(11, 12, 1.2, 64)), plastic);
   base.rotation.x = Math.PI / 2; base.position.z = 0.6;
   hub.add(base);
   for (let i = 0; i < 12; i++) {
-    const a = i / 12 * Math.PI * 2;
+    const ang = i / 12 * Math.PI * 2;
     const tooth = new THREE.Mesh(track(new RoundedBoxGeometry(2.2, 3.4, 4, 2, 0.5)), plastic);
-    tooth.position.set(Math.cos(a) * 7, Math.sin(a) * 7, 2.4);
-    tooth.rotation.z = a + Math.PI / 2;
+    tooth.position.set(Math.cos(ang) * 7, Math.sin(ang) * 7, 2.4);
+    tooth.rotation.z = ang + Math.PI / 2;
     hub.add(tooth);
   }
-  hub.position.set(P / 2, 0, -S / 2);
+  // Curved ridges round the disc, like the tray in a real case
+  for (let i = 0; i < 4; i++) {
+    const arc = new THREE.Mesh(track(new THREE.TorusGeometry(62, 0.7, 8, 48, Math.PI / 3.2)), plastic);
+    arc.rotation.z = Math.PI / 4 + i * Math.PI / 2 - Math.PI / 6.4;
+    arc.position.z = 0.7;
+    hub.add(arc);
+  }
+  hub.position.set(P / 2, discY, -S / 2);
   inner.add(hub);
 
   // Disc: mirror-like data area with a rainbow sheen, a clear plastic centre, and a thin stacking ring.
@@ -259,30 +377,24 @@ async function buildCase() {
   const edge = new THREE.Mesh(track(new THREE.CylinderGeometry(60, 60, 1.2, 160, 1, true)), clearMat);
   edge.rotation.x = Math.PI / 2; edge.position.z = -0.6;
   disc.add(edge);
-  disc.position.set(P / 2, 0, -S / 2 + Math.min(2.6, S - 0.4));
+  disc.position.set(P / 2, discY, -S / 2 + Math.min(2.6, S - 0.4));
   inner.add(disc);
 
-  // Front half on a hinge at the spine. Its outer face is at z = t from the hinge.
+  // Front half, hinged to the spine's far end. Local frame: hinge line at the origin, plate's outer face at z = t/2.
   frontHinge = new THREE.Group();
-  frontHinge.position.set(0, 0, S / 2);
-  inner.add(frontHinge);
-  const front = makeTray(P, H, t, rimD);
-  front.position.set(0, 0, t);
+  frontHinge.position.set(0, 0, L - t);
+  spineHinge.add(frontHinge);
+  const front = makeTray(P, H, t, rimD, hd);
+  front.position.set(t / 2, 0, t / 2);
   frontHinge.add(front);
-  const frontPrint = plane(R.panel, c.h, printMaterial(cropTexture(outside, R, reg.front)));
-  frontPrint.position.set(P / 2, 0, t + out);
-  frontHinge.add(frontPrint);
-  // Booklet clips on the inside of the front half
-  if (rimD > 1.5) for (const cy of [H / 2 - 4.5, -H / 2 + 4.5]) {
-    const clip = new THREE.Mesh(track(new RoundedBoxGeometry(16, 3.2, Math.min(rimD, 3.2), 3, 0.7)), plastic);
-    clip.position.set(P / 2, cy, -Math.min(rimD, 3.2) / 2);
+  // Booklet clips along the open edge, near the top and bottom of the insert
+  if (rimD > 1.2) for (const dy of [c.h / 2 - 14, -c.h / 2 + 14]) {
+    const h = Math.min(rimD, 3);
+    const clip = new THREE.Mesh(track(new RoundedBoxGeometry(3.2, 11, h, 3, 0.7)), plastic);
+    clip.position.set(t / 2 + P - 4, dims.yOff + dy, -t / 2 - h / 2);
     clip.castShadow = true;
     frontHinge.add(clip);
   }
-  const inLeft = plane(R.panel, c.h, printMaterial(cropTexture(inside, R, reg.back)));
-  inLeft.rotation.y = Math.PI;
-  inLeft.position.set(P / 2, 0, t + rev);
-  frontHinge.add(inLeft);
 
   applySliders();
   placeCamera();
@@ -301,13 +413,18 @@ function applySliders() {
   el('pvRotateVal').textContent = rot + '°';
   el('pvOpenVal').textContent = open + '°';
   if (caseGroup) caseGroup.rotation.y = rot * Math.PI / 180;
-  if (frontHinge) frontHinge.rotation.y = -open * Math.PI / 180;
-  if (inner && dims) {
-    const o = open * Math.PI / 180, { P, S, t } = dims;
-    const xs = [-t, P, 0, P * Math.cos(o)], zs = [-S / 2 - t, S / 2, S / 2 + P * Math.sin(o)];
-    inner.position.x = -(Math.min(...xs) + Math.max(...xs)) / 2;
-    inner.position.z = -(Math.min(...zs) + Math.max(...zs)) / 2;
-  }
+  if (!dims || !spineHinge) return;
+  const o = open * Math.PI / 180;
+  spineHinge.rotation.y = -o / 2;
+  frontHinge.rotation.y = -o / 2;
+  updateSheets(o);
+  // Keep the case centred on the turntable however far it's open.
+  const { P, S, t } = dims;
+  const { B, b, rot: r } = caseFrame(o);
+  const far = r(b, { x: P + t / 2, z: 0 });
+  const xs = [-t, P, B.x, B.x + far.x], zs = [-S / 2 - t, B.z, B.z + far.z, S / 2];
+  inner.position.x = -(Math.min(...xs) + Math.max(...xs)) / 2;
+  inner.position.z = -(Math.min(...zs) + Math.max(...zs)) / 2;
 }
 
 function loop() {
