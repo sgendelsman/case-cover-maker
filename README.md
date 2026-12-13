@@ -16,11 +16,11 @@ Make printable cover art for Blu-ray, 4K and DVD cases in your browser. Everythi
 
 ## How to make a cover
 
-1. Pick the case type. Turn on bleed if you plan to trim with a paper cutter and want no white slivers at the edges.
-2. Add pictures: drop scans onto the cover, paste one from the clipboard, or use the **Whole wrap / Front / Back / Spine** buttons. Each picture fills its area; drag it, drag a corner to resize, or drag the round handle to rotate.
-3. Add titles, back text, and a banner strip for the top of the front or spine. Upload your own logo as a picture if you want one.
-4. Use the **Inside insert** tab for a reversible cover's inside art.
-5. **Download PNG** saves a 300 DPI image, or **Print** sends it straight to the printer at its real size with crop marks.
+1. Pick the case type at the top left. The sliders button next to it holds bleed, background color and guide settings. Turn on bleed if you trim with a paper cutter and want no white slivers at the edges.
+2. Add pictures: drop scans onto the cover, paste one from the clipboard, or use **Picture** in the toolbar at the bottom. A wide picture fills the whole wrap and a tall one fills the front; dropping onto the spine fills the spine. Use **Fill** in the side panel to move it to another area. Drag to move, drag a corner to resize, or drag the round handle to rotate.
+3. Add titles with **Text**, and a colored strip for the top of the front or spine with **Banner**. Upload your own logo as a picture if you want one.
+4. Switch to **Inside** for a reversible cover's inside art.
+5. **Export** saves a 300 DPI PNG, or prints straight to the printer at the real size with crop marks.
 
 When printing, choose landscape and 100% scale (or "Actual size"). A Blu-ray cover fits on Letter paper. A DVD cover is 273 mm wide, so on Letter it needs a printer that can print borderless; otherwise use Legal or Tabloid.
 

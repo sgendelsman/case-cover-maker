@@ -3,180 +3,240 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Case Cover Maker: Blu-ray and DVD artwork</title>
+<title>Case Cover Maker</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="topbar">
-  <h1>Case Cover Maker</h1>
-  <div class="tabs" role="tablist">
-    <button class="tab active" data-side="outside" role="tab">Outside cover</button>
-    <button class="tab" data-side="inside" role="tab">Inside insert</button>
+
+<header class="toolbar">
+  <div class="tb-left">
+    <div class="select-pill" title="Case size">
+      <select id="caseType" aria-label="Case size"></select>
+    </div>
+    <button class="icon-btn" data-menu="docMenu" title="Document settings" aria-label="Document settings">
+      <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+    </button>
   </div>
-  <div class="actions">
-    <button id="btnSave" title="Download the project as a file you can open again later">Save project</button>
-    <label class="filebtn" title="Open a project file saved earlier">Open project<input type="file" id="fileProject" accept=".json,application/json" hidden></label>
-    <button id="btnPng" class="primary">Download PNG</button>
-    <button id="btnPrint" class="primary">Print</button>
+
+  <div class="segmented" role="tablist">
+    <button class="tab active" data-side="outside" role="tab">Outside</button>
+    <button class="tab" data-side="inside" role="tab">Inside</button>
+  </div>
+
+  <div class="tb-right">
+    <button class="icon-btn" data-menu="moreMenu" title="Project" aria-label="Project">
+      <svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.4" class="fill"/><circle cx="12" cy="12" r="1.4" class="fill"/><circle cx="18" cy="12" r="1.4" class="fill"/></svg>
+    </button>
+    <button class="btn-primary" data-menu="exportMenu">
+      <svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg>
+      Export
+    </button>
   </div>
 </header>
 
-<main class="layout">
-  <aside class="panel left">
-    <section>
-      <h2>Case</h2>
-      <label>Type
-        <select id="caseType"></select>
-      </label>
-      <p class="dims" id="dims"></p>
-      <label class="check"><input type="checkbox" id="bleed"> Add 3 mm bleed on every edge</label>
-    </section>
+<!-- Popovers -->
+<div class="popover" id="docMenu">
+  <p class="pop-title">Case</p>
+  <p class="dims" id="dims"></p>
+  <label class="row"><span>Bleed (3 mm)</span><input type="checkbox" class="switch" id="bleed"></label>
+  <label class="row"><span>Background</span><input type="color" id="bgColor" value="#ffffff"></label>
+  <hr>
+  <p class="pop-title">Guides</p>
+  <label class="row"><span>Visibility</span><input type="range" id="guideOpacity" min="0" max="100" value="60"></label>
+  <label class="row"><span>Panel labels</span><input type="checkbox" class="switch" id="showLabels" checked></label>
+  <p class="foot">Guides never print or export.</p>
+</div>
 
-    <section>
-      <h2>Add pictures</h2>
-      <p class="hint">Drop image files on the cover, or pick one here. A picture fills the area you choose; drag it, or use the controls on the right, to fine-tune.</p>
-      <div class="grid2">
-        <label class="filebtn">Whole wrap<input type="file" data-fit="all" accept="image/*" hidden></label>
-        <label class="filebtn">Front<input type="file" data-fit="front" accept="image/*" hidden></label>
-        <label class="filebtn">Back<input type="file" data-fit="back" accept="image/*" hidden></label>
-        <label class="filebtn">Spine<input type="file" data-fit="spine" accept="image/*" hidden></label>
-      </div>
-    </section>
+<div class="popover" id="moreMenu">
+  <button class="menu-item" id="btnSave">Save Project…</button>
+  <label class="menu-item">Open Project…<input type="file" id="fileProject" accept=".json,application/json" hidden></label>
+  <hr>
+  <button class="menu-item" id="btnShortcuts">Keyboard Shortcuts</button>
+</div>
 
-    <section>
-      <h2>Add text</h2>
-      <div class="grid2">
-        <button id="addTextFront">Front title</button>
-        <button id="addTextSpine">Spine title</button>
-        <button id="addTextBack">Back text</button>
-        <button id="addTextFree">Free text</button>
-      </div>
-    </section>
+<div class="popover" id="exportMenu">
+  <button class="menu-item" id="btnPng">Download PNG <span class="sub">300 DPI</span></button>
+  <button class="menu-item" id="btnPrint">Print…</button>
+</div>
 
-    <section>
-      <h2>Case banner</h2>
-      <p class="hint">A colored strip with a label, like the header on store-bought cases. Upload your own logo as a picture if you have one.</p>
-      <div class="grid2">
-        <button id="bannerFront">Front header</button>
-        <button id="bannerSpine">Spine top</button>
-      </div>
-      <label>Style
-        <select id="bannerStyle">
-          <option value="bluray">Blue (Blu-ray)</option>
-          <option value="uhd">Black (4K Ultra HD)</option>
-          <option value="dvd">Black (DVD)</option>
-          <option value="white">White</option>
-        </select>
-      </label>
-    </section>
+<div class="popover" id="textMenu">
+  <button class="menu-item" id="addTextFront">Front Title</button>
+  <button class="menu-item" id="addTextSpine">Spine Title</button>
+  <button class="menu-item" id="addTextBack">Back Summary</button>
+  <button class="menu-item" id="addTextFree">Text Box</button>
+</div>
 
-    <section>
-      <h2>Guides</h2>
-      <label>Guide visibility <span id="guideVal">70%</span>
-        <input type="range" id="guideOpacity" min="0" max="100" value="70">
-      </label>
-      <label class="check"><input type="checkbox" id="showLabels" checked> Show BACK / SPINE / FRONT labels</label>
-      <p class="hint">Guides never print or download.</p>
-    </section>
-  </aside>
+<div class="popover" id="bannerMenu">
+  <button class="menu-item" id="bannerFront">Front Header</button>
+  <button class="menu-item" id="bannerSpine">Spine Top</button>
+</div>
 
+<div class="popover layers-pop" id="layersMenu">
+  <p class="pop-title">Layers</p>
+  <ol id="layers" class="layers"></ol>
+</div>
+
+<main class="workspace">
   <section class="stage" id="stage">
     <canvas id="canvas"></canvas>
-    <div class="drophint" id="dropHint">Drop pictures here</div>
+    <div class="drophint" id="dropHint"><span>Drop to add</span></div>
+
+    <div class="empty-state" id="emptyState">Drop a scan or picture anywhere, or paste one</div>
+
+    <nav class="dock">
+      <label class="dock-btn" title="Add picture">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg>
+        <span>Picture</span>
+        <input type="file" id="addPicture" accept="image/*" multiple hidden>
+      </label>
+      <button class="dock-btn" data-menu="textMenu" data-up title="Add text">
+        <svg viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg>
+        <span>Text</span>
+      </button>
+      <button class="dock-btn" data-menu="bannerMenu" data-up title="Add a banner strip">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18" /><rect x="3" y="4" width="18" height="5" rx="2.5" class="fill"/></svg>
+        <span>Banner</span>
+      </button>
+      <span class="dock-sep"></span>
+      <button class="dock-btn" data-menu="layersMenu" data-up title="Layers">
+        <svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>
+        <span>Layers</span>
+      </button>
+    </nav>
   </section>
 
-  <aside class="panel right">
-    <section>
-      <h2>Layers</h2>
-      <p class="hint">Top of the list is drawn on top.</p>
-      <ol id="layers" class="layers"></ol>
-    </section>
-    <section id="props" class="props hidden">
-      <h2>Selected layer</h2>
-      <div id="propsImage">
-        <div class="grid2">
-          <button data-fitsel="all">Fill wrap</button>
-          <button data-fitsel="front">Fill front</button>
-          <button data-fitsel="back">Fill back</button>
-          <button data-fitsel="spine">Fill spine</button>
-        </div>
+  <aside class="inspector" id="props">
+    <div class="insp-head">
+      <h3 id="inspTitle">Picture</h3>
+      <button class="icon-btn small" id="btnDeselect" aria-label="Close">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="group" id="propsImage">
+      <p class="label">Fill</p>
+      <div class="segmented small full">
+        <button data-fitsel="all">Wrap</button>
+        <button data-fitsel="back">Back</button>
+        <button data-fitsel="spine">Spine</button>
+        <button data-fitsel="front">Front</button>
       </div>
-      <div id="propsText">
-        <label>Text <textarea id="pText" rows="2"></textarea></label>
-        <div class="grid2">
-          <label>Font
-            <select id="pFont">
-              <option value="Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif">Impact</option>
-              <option value="Arial, Helvetica, sans-serif">Arial</option>
-              <option value="'Arial Black', Gadget, sans-serif">Arial Black</option>
-              <option value="Georgia, 'Times New Roman', serif">Georgia</option>
-              <option value="'Times New Roman', Times, serif">Times</option>
-              <option value="'Trebuchet MS', sans-serif">Trebuchet</option>
-              <option value="'Courier New', monospace">Courier</option>
-              <option value="'Brush Script MT', cursive">Brush Script</option>
-            </select>
-          </label>
-          <label>Size (pt) <input type="number" id="pSize" min="4" max="300" step="1"></label>
-          <label>Color <input type="color" id="pColor"></label>
-          <label>Align
-            <select id="pAlign"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select>
-          </label>
-          <label class="check"><input type="checkbox" id="pBold"> Bold</label>
-          <label class="check"><input type="checkbox" id="pItalic"> Italic</label>
-          <label class="check"><input type="checkbox" id="pShadow"> Shadow</label>
-        </div>
-      </div>
-      <div id="propsBanner">
-        <label>Label <input type="text" id="bText"></label>
-        <div class="grid2">
-          <label>Strip color <input type="color" id="bFill"></label>
-          <label>Label color <input type="color" id="bColor"></label>
-        </div>
-      </div>
-      <div class="grid2">
-        <label>X (mm) <input type="number" id="pX" step="0.5"></label>
-        <label>Y (mm) <input type="number" id="pY" step="0.5"></label>
-        <label>Width (mm) <input type="number" id="pW" step="0.5" min="1"></label>
-        <label>Height (mm) <input type="number" id="pH" step="0.5" min="1"></label>
-      </div>
-      <label class="check"><input type="checkbox" id="pLock" checked> Keep proportions</label>
-      <label>Rotation <span id="pRotVal"></span>
-        <input type="range" id="pRot" min="-180" max="180" step="1">
-      </label>
-      <label>Opacity <span id="pOpVal"></span>
-        <input type="range" id="pOp" min="0" max="100" step="1">
-      </label>
-      <div class="grid2">
-        <button id="btnUp">Move up</button>
-        <button id="btnDown">Move down</button>
-        <button id="btnFlip">Flip sideways</button>
-        <button id="btnDup">Duplicate</button>
-        <button id="btnCenter">Center on wrap</button>
-        <button id="btnDelete" class="danger">Delete</button>
-      </div>
-    </section>
-    <section>
-      <h2>Background</h2>
-      <label>Color <input type="color" id="bgColor" value="#ffffff"></label>
-    </section>
-    <section>
-      <h2>Print</h2>
-      <label>Paper
-        <select id="paper">
-          <option value="letter">Letter (8.5 × 11 in)</option>
-          <option value="legal">Legal (8.5 × 14 in)</option>
-          <option value="tabloid">Tabloid (11 × 17 in)</option>
-          <option value="a4">A4</option>
-          <option value="a3">A3</option>
+    </div>
+
+    <div class="group" id="propsText">
+      <textarea id="pText" rows="2" placeholder="Text"></textarea>
+      <div class="two">
+        <select id="pFont" aria-label="Font">
+          <option value="Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif">Impact</option>
+          <option value="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif">System</option>
+          <option value="Arial, Helvetica, sans-serif">Arial</option>
+          <option value="'Arial Black', Gadget, sans-serif">Arial Black</option>
+          <option value="Georgia, 'Times New Roman', serif">Georgia</option>
+          <option value="'Times New Roman', Times, serif">Times</option>
+          <option value="'Trebuchet MS', sans-serif">Trebuchet</option>
+          <option value="'Courier New', monospace">Courier</option>
+          <option value="'Brush Script MT', cursive">Brush Script</option>
         </select>
-      </label>
-      <label class="check"><input type="checkbox" id="cropMarks" checked> Crop marks</label>
-      <p class="hint">In the print dialog choose <b>Landscape</b>, scale <b>100%</b> (or <b>Actual size</b>), and no margins if offered.</p>
-    </section>
+        <div class="stepper"><input type="number" id="pSize" min="4" max="300" step="1" aria-label="Size"><span>pt</span></div>
+      </div>
+      <div class="two">
+        <div class="segmented small">
+          <button class="toggle" id="pBold" aria-label="Bold"><b>B</b></button>
+          <button class="toggle" id="pItalic" aria-label="Italic"><i>I</i></button>
+          <button class="toggle" id="pShadow" aria-label="Shadow" title="Shadow">S</button>
+        </div>
+        <div class="segmented small" id="pAlign">
+          <button data-align="left" aria-label="Align left"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg></button>
+          <button data-align="center" aria-label="Center"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg></button>
+          <button data-align="right" aria-label="Align right"><svg viewBox="0 0 24 24"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></svg></button>
+        </div>
+      </div>
+      <label class="row"><span>Color</span><input type="color" id="pColor"></label>
+    </div>
+
+    <div class="group" id="propsBanner">
+      <input type="text" id="bText" placeholder="Label">
+      <p class="label">Style</p>
+      <div class="swatches" id="bannerStyles">
+        <button data-style="bluray" style="--sw:#0a5bd6" title="Blue"></button>
+        <button data-style="uhd" style="--sw:#111" title="Black"></button>
+        <button data-style="white" style="--sw:#fff" title="White"></button>
+        <button data-style="red" style="--sw:#c8102e" title="Red"></button>
+      </div>
+      <label class="row"><span>Strip</span><input type="color" id="bFill"></label>
+      <label class="row"><span>Label</span><input type="color" id="bColor"></label>
+    </div>
+
+    <div class="group">
+      <label class="row"><span>Opacity</span><input type="range" id="pOp" min="0" max="100" step="1"><output id="pOpVal"></output></label>
+      <label class="row"><span>Rotation</span><input type="range" id="pRot" min="-180" max="180" step="1"><output id="pRotVal"></output></label>
+    </div>
+
+    <details class="group">
+      <summary>Position and size</summary>
+      <div class="grid4">
+        <label>X<input type="number" id="pX" step="0.5"></label>
+        <label>Y<input type="number" id="pY" step="0.5"></label>
+        <label>W<input type="number" id="pW" step="0.5" min="1"></label>
+        <label>H<input type="number" id="pH" step="0.5" min="1"></label>
+      </div>
+      <label class="row"><span>Keep proportions</span><input type="checkbox" class="switch" id="pLock" checked></label>
+      <p class="foot">Millimetres from the top-left corner of the cover.</p>
+    </details>
+
+    <div class="group actions">
+      <button class="icon-btn" id="btnUp" title="Bring forward"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+      <button class="icon-btn" id="btnDown" title="Send backward"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+      <button class="icon-btn" id="btnFlip" title="Flip"><svg viewBox="0 0 24 24"><path d="M12 3v18M9 7L4 17h5zM15 7l5 10h-5z"/></svg></button>
+      <button class="icon-btn" id="btnCenter" title="Center on cover"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+      <button class="icon-btn" id="btnDup" title="Duplicate"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
+      <button class="icon-btn danger" id="btnDelete" title="Delete"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+    </div>
   </aside>
 </main>
 
-<footer class="status" id="status">Autosaves in this browser.</footer>
+<!-- Print sheet -->
+<div class="sheet-backdrop" id="printSheet">
+  <div class="sheet">
+    <h3>Print</h3>
+    <label class="row"><span>Paper</span>
+      <select id="paper">
+        <option value="letter">Letter</option>
+        <option value="legal">Legal</option>
+        <option value="tabloid">Tabloid</option>
+        <option value="a4">A4</option>
+        <option value="a3">A3</option>
+      </select>
+    </label>
+    <label class="row"><span>Crop marks</span><input type="checkbox" class="switch" id="cropMarks" checked></label>
+    <p class="fit" id="printFit"></p>
+    <p class="foot">In the print dialog, set scale to 100% (Actual Size) and choose landscape.</p>
+    <div class="sheet-actions">
+      <button class="btn" id="btnPrintCancel">Cancel</button>
+      <button class="btn-primary" id="btnPrintGo">Print</button>
+    </div>
+  </div>
+</div>
+
+<!-- Shortcuts sheet -->
+<div class="sheet-backdrop" id="keysSheet">
+  <div class="sheet">
+    <h3>Keyboard Shortcuts</h3>
+    <dl class="keys">
+      <dt>⌘Z / Ctrl+Z</dt><dd>Undo</dd>
+      <dt>⇧⌘Z / Ctrl+Y</dt><dd>Redo</dd>
+      <dt>Arrow keys</dt><dd>Nudge 0.5 mm, Shift for 5 mm</dd>
+      <dt>Delete</dt><dd>Remove the selection</dd>
+      <dt>⌘D / Ctrl+D</dt><dd>Duplicate</dd>
+      <dt>Scroll</dt><dd>Resize the selection</dd>
+      <dt>Alt while dragging</dt><dd>Turn off snapping</dd>
+      <dt>Esc</dt><dd>Deselect</dd>
+    </dl>
+    <div class="sheet-actions"><button class="btn-primary" data-close>Done</button></div>
+  </div>
+</div>
+
+<div class="toast" id="status" role="status"></div>
 <script src="app.js"></script>
 </body>
 </html>

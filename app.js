@@ -26,7 +26,9 @@ const BANNERS = {
   uhd:    { fill: '#111111', color: '#ffffff', text: '4K ULTRA HD' },
   dvd:    { fill: '#111111', color: '#ffffff', text: 'DVD' },
   white:  { fill: '#ffffff', color: '#111111', text: 'Blu-ray' },
+  red:    { fill: '#c8102e', color: '#ffffff', text: 'Blu-ray' },
 };
+let lastBannerStyle = 'bluray';
 
 // ---------- State ----------
 let doc = newDoc();
@@ -172,7 +174,7 @@ function addText(where) {
 
 function addBanner(where) {
   const R = regions(), c = caseDef();
-  const st = BANNERS[$('bannerStyle').value];
+  const st = BANNERS[lastBannerStyle];
   pushUndo();
   let l;
   if (where === 'front') {
@@ -198,11 +200,12 @@ function layoutView() {
   const rect = canvas.getBoundingClientRect();
   canvas.width = Math.round(rect.width * dpr); canvas.height = Math.round(rect.height * dpr);
   const R = regions();
-  const pad = 40;
-  const s = Math.min((rect.width - 2 * pad) / R.all.w, (rect.height - 2 * pad) / R.all.h);
+  // Leave room at the bottom for the floating toolbar.
+  const padX = 48, padTop = 40, padBottom = 104;
+  const s = Math.min((rect.width - 2 * padX) / R.all.w, (rect.height - padTop - padBottom) / R.all.h);
   view.s = Math.max(s, 0.5);
   view.ox = (rect.width - R.all.w * view.s) / 2 - R.all.x * view.s;
-  view.oy = (rect.height - R.all.h * view.s) / 2 - R.all.y * view.s;
+  view.oy = padTop + (rect.height - padTop - padBottom - R.all.h * view.s) / 2 - R.all.y * view.s;
   view.dpr = dpr;
 }
 
@@ -300,12 +303,12 @@ function draw() {
     ctx.setLineDash([]);
     if ($('showLabels').checked) {
       const names = side === 'outside' ? ['BACK', 'SPINE', 'FRONT'] : ['INSIDE LEFT', 'SPINE', 'INSIDE RIGHT'];
-      ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 3;
-      ctx.font = `bold ${Math.max(12, 9 * s)}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
+      ctx.font = `600 ${Math.max(12, 7 * s)}px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const lab = (t, x, y, rot) => { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.strokeText(t, 0, 0); ctx.fillText(t, 0, 0); ctx.restore(); };
       lab(names[0], R.panel / 2 * s, c.h / 2 * s, 0);
       lab(names[2], (R.panel + c.spine + R.panel / 2) * s, c.h / 2 * s, 0);
-      ctx.font = `bold ${Math.max(9, Math.min(c.spine * 0.6, 6) * s)}px system-ui, sans-serif`;
+      ctx.font = `600 ${Math.max(9, Math.min(c.spine * 0.5, 5) * s)}px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`;
       lab(names[1], (R.panel + c.spine / 2) * s, c.h / 2 * s, Math.PI / 2);
     }
     ctx.restore();
@@ -506,8 +509,11 @@ function renderLayers() {
     else if (l.type === 'banner') { th.style.background = l.fill; th.style.color = l.color; th.textContent = 'Aa'; }
     else { th.textContent = 'T'; th.style.color = l.color; }
     const nm = document.createElement('span'); nm.className = 'name'; nm.textContent = layerLabel(l);
+    if (l.hidden) li.classList.add('off');
     const eye = document.createElement('button'); eye.className = 'eye'; eye.title = l.hidden ? 'Show' : 'Hide';
-    eye.textContent = l.hidden ? '◌' : '●';
+    eye.innerHTML = l.hidden
+      ? '<svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-2.6 3.2M6.6 6.6C4.2 8.2 3 12 3 12s4 6 9 6a9 9 0 0 0 4.4-1.2"/></svg>'
+      : '<svg viewBox="0 0 24 24"><path d="M3 12s4-6 9-6 9 6 9 6-4 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/></svg>';
     eye.onclick = e => { e.stopPropagation(); pushUndo(); l.hidden = !l.hidden; syncAll(); };
     li.append(th, nm, eye);
     li.onclick = () => { selectedId = l.id; syncAll(); };
@@ -519,8 +525,10 @@ function renderLayers() {
 const num = v => Math.round(v * 10) / 10;
 function syncProps() {
   const l = selected();
-  $('props').classList.toggle('hidden', !l);
+  $('props').classList.toggle('open', !!l);
+  $('emptyState').classList.toggle('hidden', layers().length > 0);
   if (!l) return;
+  $('inspTitle').textContent = { image: 'Picture', text: 'Text', banner: 'Banner' }[l.type];
   $('propsImage').style.display = l.type === 'image' ? '' : 'none';
   $('propsText').style.display = l.type === 'text' ? '' : 'none';
   $('propsBanner').style.display = l.type === 'banner' ? '' : 'none';
@@ -530,8 +538,9 @@ function syncProps() {
   set('pRot', l.rot); $('pRotVal').textContent = num(l.rot) + '°';
   set('pOp', Math.round(l.opacity * 100)); $('pOpVal').textContent = Math.round(l.opacity * 100) + '%';
   if (l.type === 'text') {
-    set('pText', l.text); set('pFont', l.font); set('pSize', num(l.size)); set('pColor', l.color); set('pAlign', l.align);
-    $('pBold').checked = l.bold; $('pItalic').checked = l.italic; $('pShadow').checked = l.shadow;
+    set('pText', l.text); set('pFont', l.font); set('pSize', num(l.size)); set('pColor', l.color);
+    $('pBold').classList.toggle('active', !!l.bold); $('pItalic').classList.toggle('active', !!l.italic); $('pShadow').classList.toggle('active', !!l.shadow);
+    document.querySelectorAll('#pAlign button').forEach(b => b.classList.toggle('active', b.dataset.align === l.align));
   }
   if (l.type === 'banner') { set('bText', l.text); set('bFill', l.fill); set('bColor', l.color); }
 }
@@ -551,10 +560,17 @@ bindProp('pText', (l, el) => { l.text = el.value; });
 bindProp('pFont', (l, el) => { l.font = el.value; }, 'change');
 bindProp('pSize', (l, el) => { if (nv(el) > 0) l.size = nv(el); });
 bindProp('pColor', (l, el) => { l.color = el.value; });
-bindProp('pAlign', (l, el) => { l.align = el.value; }, 'change');
-bindProp('pBold', (l, el) => { l.bold = el.checked; }, 'change');
-bindProp('pItalic', (l, el) => { l.italic = el.checked; }, 'change');
-bindProp('pShadow', (l, el) => { l.shadow = el.checked; }, 'change');
+function editText(fn) { const l = selected(); if (!l || l.type !== 'text') return; pushUndo(); fn(l); measureText(l); syncAll(); }
+$('pBold').onclick = () => editText(l => { l.bold = !l.bold; });
+$('pItalic').onclick = () => editText(l => { l.italic = !l.italic; });
+$('pShadow').onclick = () => editText(l => { l.shadow = !l.shadow; });
+document.querySelectorAll('#pAlign button').forEach(b => b.onclick = () => editText(l => { l.align = b.dataset.align; }));
+document.querySelectorAll('#bannerStyles button').forEach(b => b.onclick = () => {
+  const l = selected(); if (!l || l.type !== 'banner') return;
+  pushUndo(); lastBannerStyle = b.dataset.style;
+  const st = BANNERS[b.dataset.style]; l.fill = st.fill; l.color = st.color; syncAll();
+});
+$('btnDeselect').onclick = () => { selectedId = null; syncAll(); };
 bindProp('bText', (l, el) => { l.text = el.value; });
 bindProp('bFill', (l, el) => { l.fill = el.value; });
 bindProp('bColor', (l, el) => { l.color = el.value; });
@@ -624,11 +640,9 @@ $('caseType').addEventListener('change', e => {
 $('bleed').addEventListener('change', e => { pushUndo(); doc.bleed = e.target.checked; syncAll(); });
 $('bgColor').addEventListener('focus', () => pushUndo());
 $('bgColor').addEventListener('input', e => { doc.bg = e.target.value; draw(); saveSoon(); });
-$('guideOpacity').addEventListener('input', e => { $('guideVal').textContent = e.target.value + '%'; draw(); });
+$('guideOpacity').addEventListener('input', draw);
 $('showLabels').addEventListener('change', draw);
-document.querySelectorAll('input[type=file][data-fit]').forEach(inp => inp.addEventListener('change', () => {
-  addImageFiles(inp.files, inp.dataset.fit); inp.value = '';
-}));
+$('addPicture').addEventListener('change', e => { addImageFiles(e.target.files, null); e.target.value = ''; });
 $('addTextFront').onclick = () => addText('front');
 $('addTextSpine').onclick = () => addText('spine');
 $('addTextBack').onclick = () => addText('back');
@@ -668,7 +682,7 @@ $('btnPng').onclick = async () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(b); a.download = fileBase() + '-300dpi.png'; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    status(`Downloaded ${cv.width} × ${cv.height} px at ${EXPORT_DPI} DPI. Print it at 100% scale so it comes out at the case's real size.`);
+    status(`Saved a ${EXPORT_DPI} DPI PNG. Print it at 100% scale for the real case size.`);
   }, 'image/png');
 };
 
@@ -688,9 +702,13 @@ function describePrint() {
   else if (!f.fitsPrintable) msg = `⚠ Fits only if your printer can print borderless (${f.room.toFixed(1)} mm spare per side). Otherwise pick Legal or Tabloid.`;
   else msg = `Fits with ${f.room.toFixed(1)} mm to spare on each side.`;
   $('printFit').textContent = msg;
+  $('printFit').classList.toggle('warn', msg.startsWith('⚠'));
 }
 
-$('btnPrint').onclick = async () => {
+$('btnPrint').onclick = () => { closeMenus(); describePrint(); $('printSheet').classList.add('open'); };
+$('btnPrintCancel').onclick = () => $('printSheet').classList.remove('open');
+$('btnPrintGo').onclick = async () => {
+  $('printSheet').classList.remove('open');
   for (const l of doc.sides[side]) if (l.type === 'image') loadImage(l.imageId);
   await imagesReady();
   const f = printFit();
@@ -763,10 +781,52 @@ async function save() {
 // ---------- Misc ----------
 let statusTimer;
 function status(msg) {
-  $('status').textContent = msg;
+  const t = $('status');
+  t.textContent = msg; t.classList.add('show');
   clearTimeout(statusTimer);
-  statusTimer = setTimeout(() => { $('status').textContent = 'Autosaves in this browser. Ctrl+Z undoes. Arrow keys nudge (Shift for 5 mm). Hold Alt while dragging to turn off snapping.'; }, 9000);
+  statusTimer = setTimeout(() => t.classList.remove('show'), 4500);
 }
+
+// ---------- Menus, popovers and sheets ----------
+let openMenu = null;
+function closeMenus() {
+  document.querySelectorAll('.popover.open').forEach(p => p.classList.remove('open'));
+  document.querySelectorAll('[data-menu].open').forEach(b => b.classList.remove('open'));
+  openMenu = null;
+}
+function toggleMenu(btn) {
+  const pop = $(btn.dataset.menu);
+  if (openMenu === pop) { closeMenus(); return; }
+  closeMenus();
+  const r = btn.getBoundingClientRect();
+  const up = btn.hasAttribute('data-up');
+  pop.classList.toggle('up', up);
+  pop.style.visibility = 'hidden'; pop.classList.add('open');
+  const pw = pop.offsetWidth, ph = pop.offsetHeight;
+  let left = r.left + r.width / 2 - pw / 2;
+  left = Math.max(8, Math.min(left, window.innerWidth - pw - 8));
+  pop.style.left = left + 'px';
+  pop.style.top = (up ? r.top - ph - 8 : r.bottom + 6) + 'px';
+  pop.style.visibility = '';
+  btn.classList.add('open'); openMenu = pop;
+}
+document.querySelectorAll('[data-menu]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); toggleMenu(b); }));
+document.addEventListener('pointerdown', e => {
+  if (openMenu && !openMenu.contains(e.target) && !e.target.closest('[data-menu]')) closeMenus();
+});
+// Picking an item in a plain menu closes it; settings popovers stay open while you adjust them.
+document.querySelectorAll('.popover .menu-item').forEach(m => m.addEventListener('click', () => setTimeout(closeMenus, 0)));
+$('fileProject').addEventListener('change', closeMenus);
+$('btnShortcuts').onclick = () => $('keysSheet').classList.add('open');
+document.querySelectorAll('.sheet-backdrop').forEach(sb => sb.addEventListener('click', e => {
+  if (e.target === sb || e.target.hasAttribute('data-close')) sb.classList.remove('open');
+}));
+window.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (openMenu) { closeMenus(); e.stopImmediatePropagation(); return; }
+  const sheet = document.querySelector('.sheet-backdrop.open');
+  if (sheet) { sheet.classList.remove('open'); e.stopImmediatePropagation(); }
+}, true);
 function syncAll() {
   $('caseType').value = doc.caseId;
   $('bleed').checked = doc.bleed;
@@ -776,7 +836,6 @@ function syncAll() {
 }
 
 // Print-fit line lives under the paper picker.
-(() => { const p = document.createElement('p'); p.id = 'printFit'; p.className = 'hint'; $('paper').closest('label').after(p); })();
 $('paper').addEventListener('change', () => { describePrint(); localStorage.setItem('ccm-paper', $('paper').value); });
 $('paper').value = localStorage.getItem('ccm-paper') || 'letter';
 
@@ -790,5 +849,5 @@ fillCaseSelect();
     if (saved) doc = Object.assign(newDoc(), JSON.parse(saved));
   } catch { /* first visit or private mode */ }
   syncAll();
-  status('Pick a case size, then drop your scans or pictures onto the cover.');
+
 })();
