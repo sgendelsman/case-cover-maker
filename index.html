@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Case Cover Maker: Blu-ray and DVD artwork</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <h1>Case Cover Maker</h1>
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-side="outside" role="tab">Outside cover</button>
+    <button class="tab" data-side="inside" role="tab">Inside insert</button>
+  </div>
+  <div class="actions">
+    <button id="btnSave" title="Download the project as a file you can open again later">Save project</button>
+    <label class="filebtn" title="Open a project file saved earlier">Open project<input type="file" id="fileProject" accept=".json,application/json" hidden></label>
+    <button id="btnPng" class="primary">Download PNG</button>
+    <button id="btnPrint" class="primary">Print</button>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="panel left">
+    <section>
+      <h2>Case</h2>
+      <label>Type
+        <select id="caseType"></select>
+      </label>
+      <p class="dims" id="dims"></p>
+      <label class="check"><input type="checkbox" id="bleed"> Add 3 mm bleed on every edge</label>
+    </section>
+
+    <section>
+      <h2>Add pictures</h2>
+      <p class="hint">Drop image files on the cover, or pick one here. A picture fills the area you choose; drag it, or use the controls on the right, to fine-tune.</p>
+      <div class="grid2">
+        <label class="filebtn">Whole wrap<input type="file" data-fit="all" accept="image/*" hidden></label>
+        <label class="filebtn">Front<input type="file" data-fit="front" accept="image/*" hidden></label>
+        <label class="filebtn">Back<input type="file" data-fit="back" accept="image/*" hidden></label>
+        <label class="filebtn">Spine<input type="file" data-fit="spine" accept="image/*" hidden></label>
+      </div>
+    </section>
+
+    <section>
+      <h2>Add text</h2>
+      <div class="grid2">
+        <button id="addTextFront">Front title</button>
+        <button id="addTextSpine">Spine title</button>
+        <button id="addTextBack">Back text</button>
+        <button id="addTextFree">Free text</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Case banner</h2>
+      <p class="hint">A colored strip with a label, like the header on store-bought cases. Upload your own logo as a picture if you have one.</p>
+      <div class="grid2">
+        <button id="bannerFront">Front header</button>
+        <button id="bannerSpine">Spine top</button>
+      </div>
+      <label>Style
+        <select id="bannerStyle">
+          <option value="bluray">Blue (Blu-ray)</option>
+          <option value="uhd">Black (4K Ultra HD)</option>
+          <option value="dvd">Black (DVD)</option>
+          <option value="white">White</option>
+        </select>
+      </label>
+    </section>
+
+    <section>
+      <h2>Guides</h2>
+      <label>Guide visibility <span id="guideVal">70%</span>
+        <input type="range" id="guideOpacity" min="0" max="100" value="70">
+      </label>
+      <label class="check"><input type="checkbox" id="showLabels" checked> Show BACK / SPINE / FRONT labels</label>
+      <p class="hint">Guides never print or download.</p>
+    </section>
+  </aside>
+
+  <section class="stage" id="stage">
+    <canvas id="canvas"></canvas>
+    <div class="drophint" id="dropHint">Drop pictures here</div>
+  </section>
+
+  <aside class="panel right">
+    <section>
+      <h2>Layers</h2>
+      <p class="hint">Top of the list is drawn on top.</p>
+      <ol id="layers" class="layers"></ol>
+    </section>
+    <section id="props" class="props hidden">
+      <h2>Selected layer</h2>
+      <div id="propsImage">
+        <div class="grid2">
+          <button data-fitsel="all">Fill wrap</button>
+          <button data-fitsel="front">Fill front</button>
+          <button data-fitsel="back">Fill back</button>
+          <button data-fitsel="spine">Fill spine</button>
+        </div>
+      </div>
+      <div id="propsText">
+        <label>Text <textarea id="pText" rows="2"></textarea></label>
+        <div class="grid2">
+          <label>Font
+            <select id="pFont">
+              <option value="Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif">Impact</option>
+              <option value="Arial, Helvetica, sans-serif">Arial</option>
+              <option value="'Arial Black', Gadget, sans-serif">Arial Black</option>
+              <option value="Georgia, 'Times New Roman', serif">Georgia</option>
+              <option value="'Times New Roman', Times, serif">Times</option>
+              <option value="'Trebuchet MS', sans-serif">Trebuchet</option>
+              <option value="'Courier New', monospace">Courier</option>
+              <option value="'Brush Script MT', cursive">Brush Script</option>
+            </select>
+          </label>
+          <label>Size (pt) <input type="number" id="pSize" min="4" max="300" step="1"></label>
+          <label>Color <input type="color" id="pColor"></label>
+          <label>Align
+            <select id="pAlign"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select>
+          </label>
+          <label class="check"><input type="checkbox" id="pBold"> Bold</label>
+          <label class="check"><input type="checkbox" id="pItalic"> Italic</label>
+          <label class="check"><input type="checkbox" id="pShadow"> Shadow</label>
+        </div>
+      </div>
+      <div id="propsBanner">
+        <label>Label <input type="text" id="bText"></label>
+        <div class="grid2">
+          <label>Strip color <input type="color" id="bFill"></label>
+          <label>Label color <input type="color" id="bColor"></label>
+        </div>
+      </div>
+      <div class="grid2">
+        <label>X (mm) <input type="number" id="pX" step="0.5"></label>
+        <label>Y (mm) <input type="number" id="pY" step="0.5"></label>
+        <label>Width (mm) <input type="number" id="pW" step="0.5" min="1"></label>
+        <label>Height (mm) <input type="number" id="pH" step="0.5" min="1"></label>
+      </div>
+      <label class="check"><input type="checkbox" id="pLock" checked> Keep proportions</label>
+      <label>Rotation <span id="pRotVal"></span>
+        <input type="range" id="pRot" min="-180" max="180" step="1">
+      </label>
+      <label>Opacity <span id="pOpVal"></span>
+        <input type="range" id="pOp" min="0" max="100" step="1">
+      </label>
+      <div class="grid2">
+        <button id="btnUp">Move up</button>
+        <button id="btnDown">Move down</button>
+        <button id="btnFlip">Flip sideways</button>
+        <button id="btnDup">Duplicate</button>
+        <button id="btnCenter">Center on wrap</button>
+        <button id="btnDelete" class="danger">Delete</button>
+      </div>
+    </section>
+    <section>
+      <h2>Background</h2>
+      <label>Color <input type="color" id="bgColor" value="#ffffff"></label>
+    </section>
+    <section>
+      <h2>Print</h2>
+      <label>Paper
+        <select id="paper">
+          <option value="letter">Letter (8.5 × 11 in)</option>
+          <option value="legal">Legal (8.5 × 14 in)</option>
+          <option value="tabloid">Tabloid (11 × 17 in)</option>
+          <option value="a4">A4</option>
+          <option value="a3">A3</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="cropMarks" checked> Crop marks</label>
+      <p class="hint">In the print dialog choose <b>Landscape</b>, scale <b>100%</b> (or <b>Actual size</b>), and no margins if offered.</p>
+    </section>
+  </aside>
+</main>
+
+<footer class="status" id="status">Autosaves in this browser.</footer>
+<script src="app.js"></script>
+</body>
+</html>

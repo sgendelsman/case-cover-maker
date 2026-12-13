@@ -1,0 +1,40 @@
+# Case Cover Maker
+
+Make printable cover art for Blu-ray, 4K and DVD cases in your browser. Everything runs on the page: nothing is uploaded anywhere, and your work autosaves in the browser.
+
+## Case sizes
+
+| Case | Full wrap (mm) | Spine (mm) |
+|---|---|---|
+| Blu-ray standard | 264 × 148 | 12 |
+| Blu-ray slim | 257 × 148 | 5 |
+| Blu-ray multi-disc | 266 × 148 | 14 |
+| Blu-ray multi-disc | 270 × 148 | 15 |
+| Blu-ray box set | 276 × 148 | 24 |
+| DVD standard | 273 × 183 | 14 |
+| DVD slim | 266 × 183 | 7 |
+
+## How to make a cover
+
+1. Pick the case type. Turn on bleed if you plan to trim with a paper cutter and want no white slivers at the edges.
+2. Add pictures: drop scans onto the cover, paste one from the clipboard, or use the **Whole wrap / Front / Back / Spine** buttons. Each picture fills its area; drag it, drag a corner to resize, or drag the round handle to rotate.
+3. Add titles, back text, and a banner strip for the top of the front or spine. Upload your own logo as a picture if you want one.
+4. Use the **Inside insert** tab for a reversible cover's inside art.
+5. **Download PNG** saves a 300 DPI image, or **Print** sends it straight to the printer at its real size with crop marks.
+
+When printing, choose landscape and 100% scale (or "Actual size"). A Blu-ray cover fits on Letter paper. A DVD cover is 273 mm wide, so on Letter it needs a printer that can print borderless; otherwise use Legal or Tabloid.
+
+## Shortcuts
+
+| Key | Does |
+|---|---|
+| Ctrl+Z / Ctrl+Y | Undo / redo |
+| Arrow keys | Nudge 0.5 mm (Shift for 5 mm) |
+| Delete | Delete the selected layer |
+| Ctrl+D | Duplicate |
+| Alt while dragging | Turn off snapping |
+| Mouse wheel | Resize the selected layer |
+
+## Running it
+
+Open `index.html` in a browser, or serve the folder with any static server. It works as a GitHub Pages site with no build step.
