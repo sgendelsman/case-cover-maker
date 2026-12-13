@@ -24,7 +24,7 @@ function initRenderer() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.VSMShadowMap; // soft, blurred shadows
   host.append(renderer.domElement);
 
   scene = new THREE.Scene();
@@ -40,14 +40,20 @@ function initRenderer() {
   controls.maxPolarAngle = Math.PI * 0.53; // don't go far under the floor
 
   const key = new THREE.DirectionalLight(0xffffff, 1.6);
-  key.position.set(260, 420, 320);
+  // Light from high overhead, a little in front, so the shadow pools under the case like on a table.
+  key.position.set(60, 700, 220);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
-  Object.assign(key.shadow.camera, { left: -300, right: 300, top: 300, bottom: -300, near: 10, far: 1500 });
-  key.shadow.radius = 6;
-  scene.add(key, new THREE.HemisphereLight(0xffffff, 0xd8d8de, 0.55));
+  Object.assign(key.shadow.camera, { left: -220, right: 220, top: 220, bottom: -220, near: 100, far: 1200 });
+  key.shadow.radius = 14;
+  key.shadow.blurSamples = 20;
+  key.shadow.bias = -0.0004;
+  key.shadow.normalBias = 0.6;
+  const fill = new THREE.DirectionalLight(0xffffff, 0.6); // shadowless fill from the camera side
+  fill.position.set(-200, 200, 500);
+  scene.add(key, fill, new THREE.HemisphereLight(0xffffff, 0xd8d8de, 0.5));
 
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.ShadowMaterial({ opacity: 0.16 }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.ShadowMaterial({ opacity: 0.22 }));
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   scene.add(floor);
