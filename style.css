@@ -183,7 +183,7 @@ details[open].group summary::after { transform: rotate(45deg); }
 .keys dd { margin: 0; }
 
 /* 3D preview */
-.preview { position: fixed; inset: 0; z-index: 25; background: radial-gradient(ellipse at 50% 35%, #ffffff 0%, #ececf0 60%, #dcdce2 100%);
+.preview { position: fixed; inset: 0; z-index: 25; background: radial-gradient(ellipse at 50% 38%, #f4f4f6 0%, #dfdfe4 55%, #c4c4cc 100%);
   opacity: 0; pointer-events: none; transition: opacity .25s; }
 .preview.open { opacity: 1; pointer-events: auto; }
 .pv-top { position: absolute; top: 0; left: 0; right: 0; height: 52px; display: flex; align-items: center; justify-content: space-between;

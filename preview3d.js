@@ -109,7 +109,7 @@ function rainbowTexture() {
 // printed insert shows through the tray tinted by the plastic.
 const CASE_STYLES = {
   blue:  { color: 0x5f95ff, transmission: 0.92, roughness: 0.1, attenuationColor: 0x1e5be8, attenuationDistance: 5.5 },
-  clear: { color: 0xffffff, transmission: 0.96, roughness: 0.08, attenuationColor: 0xf2f6fa, attenuationDistance: 40 },
+  clear: { color: 0xe4e9ee, transmission: 0.9, roughness: 0.12, attenuationColor: 0x8c99a6, attenuationDistance: 4 },
   black: { color: 0x141416, transmission: 0, roughness: 0.38, attenuationColor: 0xffffff, attenuationDistance: Infinity },
 };
 let plastic = null;
