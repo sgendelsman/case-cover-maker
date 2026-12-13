@@ -909,7 +909,7 @@ document.querySelectorAll('.sheet-backdrop').forEach(sb => sb.addEventListener('
 window.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (openMenu) { closeMenus(); e.stopImmediatePropagation(); return; }
-  const sheet = document.querySelector('.sheet-backdrop.open');
+  const sheet = [...document.querySelectorAll('.sheet-backdrop.open')].pop(); // topmost first
   if (sheet) { sheet.classList.remove('open'); e.stopImmediatePropagation(); }
 }, true);
 function syncAll() {

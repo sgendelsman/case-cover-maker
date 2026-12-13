@@ -16,6 +16,10 @@
 
 <header class="toolbar">
   <div class="tb-left">
+    <button class="btn proj-btn" id="btnProjects" title="Open, save and delete projects on GitHub (Ctrl+S saves)">
+      <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+      Projects<span class="proj-name" id="projName"></span><span class="proj-dot" id="projDot" hidden title="Changes not saved to GitHub"></span>
+    </button>
     <div class="select-pill" title="Case size">
       <select id="caseType" aria-label="Case size"></select>
     </div>
@@ -241,6 +245,7 @@
       <dt>⌘D / Ctrl+D</dt><dd>Duplicate</dd>
       <dt>Scroll</dt><dd>Resize the selection</dd>
       <dt>Alt while dragging</dt><dd>Turn off snapping</dd>
+      <dt>⌘S / Ctrl+S</dt><dd>Save the project to GitHub</dd>
       <dt>Esc</dt><dd>Deselect</dd>
     </dl>
     <div class="sheet-actions"><button class="btn-primary" data-close>Done</button></div>
@@ -272,8 +277,27 @@
   <p class="pv-hint">Drag to orbit · scroll to zoom</p>
 </div>
 
+<!-- Projects on GitHub -->
+<div class="sheet-backdrop" id="projSheet">
+  <div class="sheet wide" id="projBody"></div>
+</div>
+
+<!-- Confirm dialog -->
+<div class="sheet-backdrop" id="confirmSheet">
+  <div class="sheet">
+    <h3></h3>
+    <p class="lead"></p>
+    <div class="sheet-actions">
+      <button class="btn" data-cancel>Cancel</button>
+      <button class="btn" data-alt hidden></button>
+      <button class="btn-danger" data-ok>OK</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="status" role="status"></div>
 <script src="app.js"></script>
+<script src="projects.js"></script>
 <script type="module" src="preview3d.js"></script>
 </body>
 </html>
